@@ -29,6 +29,7 @@
     grep '<key>StartCalendarInterval</key>' $plist
     grep '<key>RESTIC_PASSWORD_FILE</key>' $plist
     grep '<key>LowPriorityIO</key>' $plist
+    grep -E '<string>[^<]*:/usr/bin:/bin:/usr/sbin:/sbin</string>' $plist
     grep '<string>/Users/testuser/Library/Logs/restic-backups-localbackup.err.log</string>' $plist
     ! grep -q /var/log $plist
 

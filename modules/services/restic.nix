@@ -472,7 +472,10 @@ in {
       environment = mapAttrs (_: toString) (filterAttrs (_: v: v != null) jobEnv);
     in
       nameValuePair "restic-backups-${name}" {
-        path = [backup.package pkgs.openssh];
+        # launchd jobs get no default PATH beyond what is set here; the
+        # script and user hooks need the base system tools (install,
+        # mktemp, cat, rm). Use macOS's own: BSD `mktemp -t` semantics.
+        path = [backup.package pkgs.openssh "/usr/bin" "/bin" "/usr/sbin" "/sbin"];
         inherit environment;
         script = ''
           set -euo pipefail
