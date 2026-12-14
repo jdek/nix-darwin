@@ -29,6 +29,8 @@
     grep '<key>StartCalendarInterval</key>' $plist
     grep '<key>RESTIC_PASSWORD_FILE</key>' $plist
     grep '<key>LowPriorityIO</key>' $plist
+    grep '<string>/Users/testuser/Library/Logs/restic-backups-localbackup.err.log</string>' $plist
+    ! grep -q /var/log $plist
 
     script=$(grep -o '/nix/store/[a-z0-9]*-restic-backups-localbackup-start' $plist | head -1)
     echo "checking localbackup script $script" >&2
@@ -44,6 +46,7 @@
     echo "checking manual plist has no schedule and no UserName" >&2
     ! grep -q -e StartCalendarInterval -e StartInterval $manual
     ! grep -q UserName $manual
+    grep '<string>/var/log/restic-backups-manual.err.log</string>' $manual
 
     manualscript=$(grep -o '/nix/store/[a-z0-9]*-restic-backups-manual-start' $manual | head -1)
     echo "checking manual script" >&2

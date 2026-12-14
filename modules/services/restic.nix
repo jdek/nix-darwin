@@ -18,6 +18,20 @@ with lib; let
   cfg = config.services.restic;
 
   launchdTypes = import ../launchd/types.nix {inherit config lib;};
+
+  # launchd opens StandardOutPath/StandardErrorPath after dropping to
+  # UserName, so a non-root job cannot create its logs in root-owned
+  # /var/log and fails to spawn (EX_CONFIG) without running at all.
+  logDir = backup: let
+    home = config.users.users.${backup.user}.home or null;
+  in
+    if backup.user == "root"
+    then "/var/log"
+    else "${
+      if home != null
+      then home
+      else "/Users/${backup.user}"
+    }/Library/Logs";
 in {
   meta.maintainers = [lib.maintainers.jdek or "jdek"];
 
@@ -230,6 +244,9 @@ in {
             As which user the backup should run. Note that access to
             TCC-protected folders (e.g. `~/Documents`) may require granting
             Full Disk Access to `restic` regardless of this setting.
+
+            Logs go to `/var/log/restic-backups-<name>.{out,err}.log` when
+            running as root, otherwise to the user's `~/Library/Logs`.
           '';
           example = "postgresql";
         };
@@ -520,8 +537,8 @@ in {
             LowPriorityIO = true;
             Nice = 10;
             ProcessType = "Background";
-            StandardOutPath = "/var/log/restic-backups-${name}.out.log";
-            StandardErrorPath = "/var/log/restic-backups-${name}.err.log";
+            StandardOutPath = "${logDir backup}/restic-backups-${name}.out.log";
+            StandardErrorPath = "${logDir backup}/restic-backups-${name}.err.log";
           }
           // optionalAttrs (backup.user != "root") {UserName = backup.user;}
           // optionalAttrs (backup.timerConfig != null) (filterAttrs (_: v: v != null) backup.timerConfig);
